@@ -175,7 +175,7 @@ export interface Parcel {
   order_id: string;
   // GET and PATCH responses mask these four fields and the phone inside
   // qr_text. They come back as placeholders such as "M******a" and
-  // "0********6" — never write a masked value back to your own database.
+  // "0********6". Never write a masked value back to your own database.
   /** Masked in GET/PATCH responses. */
   firstname: string;
   /** Masked in GET/PATCH responses. */

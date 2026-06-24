@@ -5,7 +5,7 @@ the parts every integration otherwise rewrites by hand: the auth headers, the
 rate-limit quota, pagination, batch parcel creation, and the fee math.
 
 It is meant for servers, serverless functions, and edge runtimes. Your API id
-and token must never reach the browser — the Yalidine docs say so plainly, and
+and token must never reach the browser. The Yalidine docs say so plainly, and
 this library does nothing to change that. Keep it on the server.
 
 Published as `@syscli/yalidine`. It needs Node 18 or newer, uses the global
@@ -60,8 +60,8 @@ console.log(created.tracking); // yal-XXXXXX
 ## Quota
 
 Yalidine returns how many requests you have left per second, minute, hour, and
-day on every response. The client reads those headers after each call — success
-or error — and keeps them on `yal.quota`:
+day on every response. The client reads those headers after each call, success
+or error, and keeps them on `yal.quota`:
 
 ```ts
 await yal.wilayas.list();
@@ -77,7 +77,7 @@ why the next section behaves the way it does.
 When the API answers `429`, the client waits the `Retry-After` it sends and
 tries again, up to three attempts total, before raising a `RateLimitError`. This
 is on out of the box because hammering past the limit is what gets an account
-banned — a short pause is the safer default. Tune or switch it off through the
+banned, so a short pause is the safer default. Tune or switch it off through the
 constructor:
 
 ```ts
@@ -104,9 +104,9 @@ for await (const parcel of yal.parcels.paginate({ to_wilaya_id: 16 })) {
 
 ## Fee quote
 
-Fetch the fees for a wilaya pair, then total a real shipment for a commune. The
-math — volumetric weight, the overweight surcharge past 5 kg, COD, and optional
-insurance — is applied for you:
+Fetch the fees for a wilaya pair, then total a real shipment for a commune. It
+applies the math for you: volumetric weight, the overweight surcharge past 5 kg,
+COD, and optional insurance.
 
 ```ts
 const fees = await yal.fees.get({ from: 5, to: 16 }); // Batna to Alger
@@ -143,8 +143,8 @@ for (const bad of result.failed) console.warn(bad.orderId, bad.message);
 
 Parcels are checked before the request leaves. A missing `stopdesk_id` on a
 stop-desk delivery, a missing `product_to_collect` on an exchange, a price out of
-the 0–150000 range, or a malformed phone throws a `ValidationError` — keyed by
-`order_id` — and spends no request or quota:
+the 0 to 150000 range, or a malformed phone throws a `ValidationError`, keyed by
+`order_id`, and spends no request or quota:
 
 ```ts
 import { ValidationError } from "@syscli/yalidine";
@@ -181,7 +181,7 @@ Worth knowing before you build on it:
   browser build, and that is on purpose.
 - **Masked PII in reads.** `GET` and `PATCH` responses mask `firstname`,
   `familyname`, `contact_phone`, `address`, and the phone inside `qr_text`. Those
-  are placeholders, not the real values — never write them back to your own
+  are placeholders, not the real values. Never write them back to your own
   database. The masked fields carry a doc-comment as a reminder.
 - **Rate limits and the ban.** The per-second through per-day limits are real,
   and repeatedly blowing past them gets the account banned. The default retry
