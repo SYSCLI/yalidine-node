@@ -1,0 +1,155 @@
+import { describe, it, expect } from "vitest";
+import {
+  HttpClient,
+  encodeQuery,
+  buildHeaders,
+  type FetchLike,
+  type HttpClientConfig,
+} from "../src/http";
+
+// A fetch stub that records the last call and returns a canned JSON response.
+// Resources are tested against msw later; the transport only needs to prove it
+// builds the right request and reads the body back.
+function stubFetch(
+  body: unknown = {},
+  init: ResponseInit = { status: 200 },
+): { fetch: FetchLike; calls: { url: string; init: RequestInit }[] } {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fetch: FetchLike = async (input, requestInit) => {
+    calls.push({ url: String(input), init: requestInit ?? {} });
+    return new Response(JSON.stringify(body), {
+      headers: { "content-type": "application/json" },
+      ...init,
+    });
+  };
+  return { fetch, calls };
+}
+
+function config(overrides: Partial<HttpClientConfig> = {}): HttpClientConfig {
+  return {
+    id: "12345",
+    token: "secret-token",
+    baseUrl: "https://api.yalidine.app/v1/",
+    fetch: stubFetch().fetch,
+    timeoutMs: 30_000,
+    ...overrides,
+  };
+}
+
+describe("encodeQuery", () => {
+  it("returns an empty string when there is nothing to send", () => {
+    expect(encodeQuery(undefined)).toBe("");
+    expect(encodeQuery({})).toBe("");
+    expect(encodeQuery({ wilaya_id: undefined, commune_id: null })).toBe("");
+  });
+
+  it("joins arrays with commas instead of repeating the key", () => {
+    expect(encodeQuery({ wilaya_id: [16, 19] })).toBe("?wilaya_id=16,19");
+  });
+
+  it("drops empty arrays", () => {
+    expect(encodeQuery({ wilaya_id: [] })).toBe("");
+  });
+
+  it("serializes booleans as the strings true and false", () => {
+    expect(encodeQuery({ has_stop_desk: true, is_deliverable: false })).toBe(
+      "?has_stop_desk=true&is_deliverable=false",
+    );
+  });
+
+  it("emits asc and desc as bare flags, never key=value", () => {
+    expect(encodeQuery({ order_by: "date_creation", desc: true })).toBe(
+      "?order_by=date_creation&desc",
+    );
+    expect(encodeQuery({ asc: true })).toBe("?asc");
+  });
+
+  it("omits a direction flag that is false", () => {
+    expect(encodeQuery({ order_by: "tracking", desc: false })).toBe(
+      "?order_by=tracking",
+    );
+  });
+
+  it("percent-encodes keys and scalar values", () => {
+    expect(encodeQuery({ tracking: "yal-9F3K21" })).toBe("?tracking=yal-9F3K21");
+    expect(encodeQuery({ q: "Bordj Bou" })).toBe("?q=Bordj%20Bou");
+  });
+});
+
+describe("buildHeaders", () => {
+  it("always sends the auth pair and Accept", () => {
+    const headers = buildHeaders(config(), false);
+    expect(headers["X-API-ID"]).toBe("12345");
+    expect(headers["X-API-TOKEN"]).toBe("secret-token");
+    expect(headers["Accept"]).toBe("application/json");
+    expect(headers["Content-Type"]).toBeUndefined();
+  });
+
+  it("adds Content-Type only when there is a body", () => {
+    expect(buildHeaders(config(), true)["Content-Type"]).toBe("application/json");
+  });
+});
+
+describe("HttpClient.request", () => {
+  it("sends auth headers and the encoded query on a GET", async () => {
+    const { fetch, calls } = stubFetch({ data: [], has_more: false });
+    const client = new HttpClient(config({ fetch }));
+
+    await client.request("GET", "parcels", {
+      query: { wilaya_id: [16, 19], order_by: "date_creation", desc: true },
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(
+      "https://api.yalidine.app/v1/parcels?wilaya_id=16,19&order_by=date_creation&desc",
+    );
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers["X-API-ID"]).toBe("12345");
+    expect(headers["Content-Type"]).toBeUndefined();
+    expect(calls[0]!.init.body).toBeUndefined();
+  });
+
+  it("serializes the body and sets Content-Type on a POST", async () => {
+    const { fetch, calls } = stubFetch({ "yal-9F3K21": { success: true } });
+    const client = new HttpClient(config({ fetch }));
+
+    await client.request("POST", "parcels", {
+      body: [{ order_id: "ORD-1", to_wilaya_name: "Sétif" }],
+    });
+
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers["Content-Type"]).toBe("application/json");
+    expect(calls[0]!.init.body).toBe(
+      JSON.stringify([{ order_id: "ORD-1", to_wilaya_name: "Sétif" }]),
+    );
+  });
+
+  it("keeps the /v1 prefix when the base URL lacks a trailing slash", async () => {
+    const { fetch, calls } = stubFetch();
+    const client = new HttpClient(
+      config({ fetch, baseUrl: "https://api.yalidine.app/v1" }),
+    );
+
+    await client.request("GET", "wilayas");
+
+    expect(calls[0]!.url).toBe("https://api.yalidine.app/v1/wilayas");
+  });
+
+  it("returns the parsed JSON body", async () => {
+    const { fetch } = stubFetch({ total_data: 58, has_more: false });
+    const client = new HttpClient(config({ fetch }));
+
+    const body = await client.request<{ total_data: number }>("GET", "wilayas");
+
+    expect(body.total_data).toBe(58);
+  });
+
+  it("throws on a non-2xx response", async () => {
+    const { fetch } = stubFetch({ message: "not found" }, { status: 404 });
+    const client = new HttpClient(config({ fetch }));
+
+    await expect(client.request("GET", "parcels/yal-000000")).rejects.toThrow(
+      /404/,
+    );
+  });
+});
