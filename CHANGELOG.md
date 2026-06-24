@@ -27,3 +27,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Yalidine` client resolves the base URL, timeout, retry, and fetch defaults.
 - `paginate()` async iterator on each list resource: `for await (const c of
   yal.communes.paginate(...))` walks `links.next` until `has_more` is false.
+- `fees.get({ from, to })` returning a `Fees` value object with `quote(commune,
+  opts)`: it adds delivery, overweight, COD, and insurance into one total. The
+  raw weight and fee math is also exported from `helpers` for use without a call.

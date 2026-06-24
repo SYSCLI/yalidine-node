@@ -61,3 +61,55 @@ export type CenterListParams = ListParams & {
   wilaya_id?: number | number[];
   commune_id?: number | number[];
 };
+
+/** Per-commune delivery prices. A null price means that option is unavailable. */
+export interface CommuneFee {
+  commune_id: number;
+  commune_name: string;
+  express_home: number | null;
+  express_desk: number | null;
+  economic_home: number | null;
+  economic_desk: number | null;
+}
+
+export interface FeesResponse {
+  from_wilaya_name: string;
+  to_wilaya_name: string;
+  zone: number;
+  retour_fee: number;
+  cod_percentage: number;
+  insurance_percentage: number;
+  /** Charge per kilogram over the 5 kg threshold. */
+  oversize_fee: number;
+  per_commune: Record<string, CommuneFee>;
+}
+
+export interface FeesGetParams {
+  /** Origin wilaya id, e.g. Batna = 5. */
+  from: number;
+  /** Destination wilaya id, e.g. Alger = 16. */
+  to: number;
+}
+
+export interface QuoteOptions {
+  /** Actual weight in kilograms. */
+  weight: number;
+  /** Parcel size, used for the volumetric weight when it is the larger one. */
+  dimensions?: { w: number; h: number; l: number };
+  declaredValue?: number;
+  price?: number;
+  /** Deliver to a desk rather than the recipient's address. */
+  stopdesk?: boolean;
+  /** Use the economic service instead of express. */
+  economic?: boolean;
+  /** Opt into insurance, charged as a percentage of the collected amount. */
+  insurance?: boolean;
+}
+
+export interface Quote {
+  delivery: number;
+  overweight: number;
+  cod: number;
+  insurance: number;
+  total: number;
+}

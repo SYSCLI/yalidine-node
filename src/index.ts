@@ -5,6 +5,15 @@ export { Yalidine, type YalidineOptions } from "./client";
 export { Page } from "./pagination";
 export type { ListResponse, PageLinks } from "./pagination";
 
+export { Fees } from "./resources/fees";
+export {
+  volumetricWeight,
+  billableWeight,
+  overweightFee,
+  percentageFee,
+  type Dimensions,
+} from "./helpers";
+
 export type { RetryConfig } from "./http";
 export type { Quota, QuotaWindow } from "./quota";
 
@@ -16,6 +25,11 @@ export type {
   CommuneListParams,
   Center,
   CenterListParams,
+  CommuneFee,
+  FeesResponse,
+  FeesGetParams,
+  QuoteOptions,
+  Quote,
 } from "./types";
 
 export {

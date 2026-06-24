@@ -3,6 +3,7 @@ import type { Quota } from "./quota";
 import { Wilayas } from "./resources/wilayas";
 import { Communes } from "./resources/communes";
 import { Centers } from "./resources/centers";
+import { FeesResource } from "./resources/fees";
 
 const DEFAULT_BASE_URL = "https://api.yalidine.app/v1/";
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -25,6 +26,7 @@ export class Yalidine {
   readonly wilayas: Wilayas;
   readonly communes: Communes;
   readonly centers: Centers;
+  readonly fees: FeesResource;
 
   private readonly http: HttpClient;
 
@@ -52,6 +54,7 @@ export class Yalidine {
     this.wilayas = new Wilayas(this.http);
     this.communes = new Communes(this.http);
     this.centers = new Centers(this.http);
+    this.fees = new FeesResource(this.http);
   }
 
   /** The latest rate-limit reading, refreshed after every request. */
