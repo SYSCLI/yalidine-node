@@ -38,3 +38,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `stopdesk_id` when `is_stopdesk`, `product_to_collect` when `has_exchange`,
   the 0-150000 price range, and the phone format. Failures throw `ValidationError`
   keyed by `order_id` before any request is sent.
+- Parcels `update(tracking, patch)` and `remove(tracking)` / `remove([...])`.
+  Update validates only the provided fields and returns the parcel; remove
+  reports the trackings the API removed alongside the raw response.

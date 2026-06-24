@@ -264,3 +264,13 @@ export interface BatchResult {
   /** The raw API map keyed by order_id, for anything the split above omits. */
   byOrderId: Record<string, ParcelCreateResult>;
 }
+
+/** Fields an update may change. Editing is only allowed while en préparation. */
+export type UpdateParcelInput = Partial<CreateParcelInput>;
+
+export interface DeleteResult {
+  /** Trackings the API reported as removed. */
+  deleted: string[];
+  /** The raw response keyed by tracking, for the full detail. */
+  byTracking: Record<string, unknown>;
+}

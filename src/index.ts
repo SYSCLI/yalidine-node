@@ -39,6 +39,8 @@ export type {
   ParcelCreateError,
   ParcelCreateResult,
   BatchResult,
+  UpdateParcelInput,
+  DeleteResult,
 } from "./types";
 
 export {

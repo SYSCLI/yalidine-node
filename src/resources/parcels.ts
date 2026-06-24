@@ -1,7 +1,7 @@
 import { Resource } from "./base";
 import type { Page, ListResponse } from "../pagination";
 import { NotFoundError, RequestError } from "../errors";
-import { validateCreateBatch } from "../validate";
+import { validateCreateBatch, validateUpdate } from "../validate";
 import type {
   Parcel,
   ParcelListParams,
@@ -9,6 +9,8 @@ import type {
   CreatedParcel,
   ParcelCreateResult,
   BatchResult,
+  UpdateParcelInput,
+  DeleteResult,
 } from "../types";
 
 export class Parcels extends Resource {
@@ -62,6 +64,56 @@ export class Parcels extends Resource {
     );
     return toBatchResult(raw);
   }
+
+  /** Edit a parcel. The API only allows this while it is still en préparation. */
+  async update(tracking: string, patch: UpdateParcelInput): Promise<Parcel> {
+    validateUpdate(patch, tracking);
+    const body = await this.http.request<unknown>("PATCH", `parcels/${tracking}`, {
+      body: patch,
+    });
+    return unwrapParcel(body);
+  }
+
+  remove(tracking: string): Promise<DeleteResult>;
+  remove(tracking: string[]): Promise<DeleteResult>;
+  async remove(tracking: string | string[]): Promise<DeleteResult> {
+    const list = Array.isArray(tracking) ? tracking : [tracking];
+    const raw = await this.http.request<Record<string, unknown>>(
+      "DELETE",
+      `parcels/${list.join(",")}`,
+    );
+    return toDeleteResult(raw);
+  }
+}
+
+/** The PATCH body is the updated parcel, sometimes wrapped in a list envelope. */
+function unwrapParcel(body: unknown): Parcel {
+  if (
+    body &&
+    typeof body === "object" &&
+    "data" in body &&
+    Array.isArray((body as ListResponse<Parcel>).data)
+  ) {
+    return (body as ListResponse<Parcel>).data[0] as Parcel;
+  }
+  return body as Parcel;
+}
+
+function toDeleteResult(raw: Record<string, unknown>): DeleteResult {
+  const byTracking = raw ?? {};
+  const deleted = Object.entries(byTracking)
+    .filter(([, value]) => !isFailure(value))
+    .map(([tracking]) => tracking);
+  return { deleted, byTracking };
+}
+
+function isFailure(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "success" in value &&
+    (value as { success?: unknown }).success === false
+  );
 }
 
 /**
