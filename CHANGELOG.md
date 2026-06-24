@@ -47,3 +47,7 @@ First release. A typed, zero-dependency client covering the whole Yalidine API.
   every status change for a parcel.
 - msw integration tests that drive the client through the real global fetch:
   auth headers, listing with quota, parcel create, and a 429 retry end to end.
+- Verified the read endpoints against the live API and corrected the types to
+  match: quota headers are `second/minute/hour/day-quota-left` (no `x-` prefix),
+  yes/no fields come back as `0`/`1` (the `Flag` type), and `Parcel` now carries
+  the full set of returned fields, with nullable dimensions.

@@ -18,6 +18,7 @@ export type { RetryConfig } from "./http";
 export type { Quota, QuotaWindow } from "./quota";
 
 export type {
+  Flag,
   ListParams,
   Wilaya,
   WilayaListParams,

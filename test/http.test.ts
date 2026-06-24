@@ -193,7 +193,7 @@ describe("HttpClient.request", () => {
   it("reads quota from the response headers", async () => {
     const { fetch } = stubFetch(
       { data: [] },
-      { status: 200, headers: { "x-second-quota-left": "4", "x-day-quota-left": "8800" } },
+      { status: 200, headers: { "second-quota-left": "4", "day-quota-left": "8800" } },
     );
     const client = new HttpClient(config({ fetch }));
 
@@ -206,7 +206,7 @@ describe("HttpClient.request", () => {
   it("still updates quota when the response is an error", async () => {
     const { fetch } = stubFetch(
       { message: "Too many requests" },
-      { status: 429, headers: { "x-second-quota-left": "0", "retry-after": "1" } },
+      { status: 429, headers: { "second-quota-left": "0", "retry-after": "1" } },
     );
     const client = new HttpClient(config({ fetch }));
 

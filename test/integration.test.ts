@@ -8,7 +8,7 @@ import { Yalidine } from "../src";
 // proves the whole path holds together against mocked endpoints.
 
 const base = "https://api.yalidine.app/v1";
-const quotaHeaders = { "x-second-quota-left": "5", "x-day-quota-left": "9000" };
+const quotaHeaders = { "second-quota-left": "5", "day-quota-left": "9000" };
 
 const server = setupServer(
   http.get(`${base}/wilayas`, () =>

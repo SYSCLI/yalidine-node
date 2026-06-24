@@ -14,10 +14,10 @@ describe("updateQuota", () => {
     updateQuota(
       quota,
       headers({
-        "x-second-quota-left": "5",
-        "x-minute-quota-left": "48",
-        "x-hour-quota-left": "950",
-        "x-day-quota-left": "9500",
+        "second-quota-left": "5",
+        "minute-quota-left": "48",
+        "hour-quota-left": "950",
+        "day-quota-left": "9500",
       }),
     );
 
@@ -29,8 +29,8 @@ describe("updateQuota", () => {
 
   it("keeps the previous reading when a header is absent", () => {
     const quota = createQuota();
-    updateQuota(quota, headers({ "x-day-quota-left": "9000" }));
-    updateQuota(quota, headers({ "x-second-quota-left": "3" }));
+    updateQuota(quota, headers({ "day-quota-left": "9000" }));
+    updateQuota(quota, headers({ "second-quota-left": "3" }));
 
     expect(quota.perSecond.left).toBe(3);
     expect(quota.perDay.left).toBe(9000);
@@ -38,7 +38,7 @@ describe("updateQuota", () => {
 
   it("ignores a non-numeric header value", () => {
     const quota = createQuota();
-    updateQuota(quota, headers({ "x-minute-quota-left": "n/a" }));
+    updateQuota(quota, headers({ "minute-quota-left": "n/a" }));
     expect(quota.perMinute.left).toBeUndefined();
   });
 });

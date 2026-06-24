@@ -15,11 +15,12 @@ export interface Quota {
   perDay: QuotaWindow;
 }
 
+// The live API sends these without an x- prefix, e.g. `day-quota-left: 9998`.
 const HEADER_BY_WINDOW: Record<keyof Quota, string> = {
-  perSecond: "x-second-quota-left",
-  perMinute: "x-minute-quota-left",
-  perHour: "x-hour-quota-left",
-  perDay: "x-day-quota-left",
+  perSecond: "second-quota-left",
+  perMinute: "minute-quota-left",
+  perHour: "hour-quota-left",
+  perDay: "day-quota-left",
 };
 
 /** The slice of the Headers interface we read, so the parser is easy to test. */

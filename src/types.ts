@@ -2,6 +2,9 @@
 // returns. Parameter types are `type` aliases on purpose: that makes them
 // assignable to the query encoder's Record without an explicit cast.
 
+/** The API returns yes/no fields as the numbers 1 and 0, not booleans. */
+export type Flag = 0 | 1;
+
 /** Filtering and ordering shared by every list endpoint. */
 export type ListParams = {
   page?: number;
@@ -19,7 +22,7 @@ export interface Wilaya {
   id: number;
   name: string;
   zone: number;
-  is_deliverable: boolean;
+  is_deliverable: Flag;
 }
 
 export type WilayaListParams = ListParams & {
@@ -32,8 +35,8 @@ export interface Commune {
   name: string;
   wilaya_id: number;
   wilaya_name: string;
-  has_stop_desk: boolean;
-  is_deliverable: boolean;
+  has_stop_desk: Flag;
+  is_deliverable: Flag;
   delivery_time_parcel: number;
   delivery_time_payment: number;
 }
@@ -170,8 +173,9 @@ export type FailureReason =
 export interface Parcel {
   tracking: string;
   order_id: string;
-  // GET and PATCH responses mask these five fields. Never write a masked value
-  // back to your own database; it is a hidden placeholder, not the real data.
+  // GET and PATCH responses mask these four fields and the phone inside
+  // qr_text. They come back as placeholders such as "M******a" and
+  // "0********6" — never write a masked value back to your own database.
   /** Masked in GET/PATCH responses. */
   firstname: string;
   /** Masked in GET/PATCH responses. */
@@ -180,29 +184,50 @@ export interface Parcel {
   contact_phone: string;
   /** Masked in GET/PATCH responses. */
   address: string;
-  is_stopdesk: boolean;
   stopdesk_id: number | null;
+  stopdesk_name: string | null;
+  from_wilaya_id: number;
   from_wilaya_name: string;
   to_commune_name: string;
+  to_wilaya_id: number;
   to_wilaya_name: string;
   product_list: string;
   price: number;
-  do_insurance: boolean;
+  do_insurance: Flag;
   declared_value: number;
-  length: number;
-  width: number;
-  height: number;
-  weight: number;
-  freeshipping: boolean;
-  has_exchange: boolean;
-  product_to_collect: string | null;
-  last_status: ParcelStatus;
+  length: number | null;
+  width: number | null;
+  height: number | null;
+  weight: number | null;
+  delivery_fee: number;
+  freeshipping: Flag;
+  import_id: number;
   date_creation: string;
+  date_expedition: string | null;
   date_last_status: string;
-  /** Masked in GET/PATCH responses: the phone inside the QR text is hidden. */
-  qr_text: string;
+  last_status: ParcelStatus;
+  taxe_percentage: number;
+  taxe_from: number;
+  taxe_retour: number;
+  parcel_type: string;
+  parcel_sub_type: string | null;
+  has_receipt: Flag | null;
+  has_recouvrement: Flag;
+  return_center_code: string | null;
+  current_center_id: number | null;
+  current_center_name: string | null;
+  current_wilaya_id: number | null;
+  current_wilaya_name: string | null;
+  current_commune_id: number | null;
+  current_commune_name: string | null;
+  payment_status: string;
+  payment_id: string | null;
+  has_exchange: Flag;
+  product_to_collect: string | null;
   label: string;
-  payment_status?: string;
+  pin: string;
+  /** Masked in GET/PATCH responses: the phone embedded in the QR text is hidden. */
+  qr_text: string;
 }
 
 export type ParcelListParams = ListParams & {

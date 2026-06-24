@@ -86,7 +86,7 @@ describe("quota", () => {
     const fetch: FetchLike = async () =>
       new Response(JSON.stringify({ has_more: false, total_data: 0, data: [] }), {
         status: 200,
-        headers: { "content-type": "application/json", "x-day-quota-left": "9400" },
+        headers: { "content-type": "application/json", "day-quota-left": "9400" },
       });
 
     const yal = client(fetch);
