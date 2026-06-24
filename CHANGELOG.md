@@ -13,3 +13,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - HTTP transport: auth headers (`X-API-ID`, `X-API-TOKEN`), an injectable
   `fetch`, a per-request timeout, and query encoding that matches the API's
   rules — comma-joined arrays, string booleans, and bare `asc`/`desc` flags.
+- Error hierarchy: `YalidineError` with `AuthError`, `NotFoundError`,
+  `RateLimitError` (carrying `retryAfter`), `RequestError`, and `ValidationError`.
+  HTTP failures map from the status code; `RateLimitError` reads `Retry-After`.

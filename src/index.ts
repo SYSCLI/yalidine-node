@@ -1,6 +1,18 @@
 // Public entry point for the Yalidine client.
 //
-// Exports land here as each piece is built: the Yalidine class, the error
-// classes, and the entity types. This commit is the scaffold only, so there
-// is nothing to export yet.
-export {};
+// The Yalidine class and the entity types land here as they are built. The
+// error classes are public already, so callers can catch and branch on them.
+export {
+  YalidineError,
+  AuthError,
+  NotFoundError,
+  RateLimitError,
+  RequestError,
+  ValidationError,
+} from "./errors";
+export type {
+  YalidineErrorCode,
+  YalidineErrorOptions,
+  RateLimitErrorOptions,
+  ValidationIssue,
+} from "./errors";

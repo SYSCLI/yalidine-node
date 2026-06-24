@@ -2,8 +2,10 @@
 // network goes through here: header construction, query encoding, the timeout,
 // and JSON parsing. Resources call `request` and never build a URL themselves.
 //
-// Quota parsing, the typed error hierarchy, and 429 retry arrive in later
-// steps and slot into this same `request` method.
+// Quota parsing and 429 retry arrive in later steps and slot into this same
+// `request` method.
+
+import { errorFromResponse } from "./errors";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -93,6 +95,22 @@ export function buildHeaders(
   return headers;
 }
 
+/**
+ * Read a Retry-After header into a number of seconds. The header is either a
+ * delta in seconds or an HTTP date, so both forms are handled; anything else
+ * returns undefined.
+ */
+export function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds);
+
+  const at = Date.parse(value);
+  if (Number.isNaN(at)) return undefined;
+  return Math.max(0, Math.round((at - Date.now()) / 1000));
+}
+
 export class HttpClient {
   private readonly config: HttpClientConfig;
 
@@ -152,10 +170,8 @@ export class HttpClient {
       }
 
       if (!response.ok) {
-        // Placeholder until the error hierarchy lands in the next step.
-        throw new Error(
-          `Yalidine request failed: ${response.status} ${response.statusText}`,
-        );
+        const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+        throw errorFromResponse(response.status, data, retryAfter);
       }
 
       return data as T;

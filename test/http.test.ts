@@ -144,12 +144,30 @@ describe("HttpClient.request", () => {
     expect(body.total_data).toBe(58);
   });
 
-  it("throws on a non-2xx response", async () => {
-    const { fetch } = stubFetch({ message: "not found" }, { status: 404 });
+  it("maps a non-2xx response to the matching typed error", async () => {
+    const { fetch } = stubFetch({ message: "Parcel not found" }, { status: 404 });
     const client = new HttpClient(config({ fetch }));
 
-    await expect(client.request("GET", "parcels/yal-000000")).rejects.toThrow(
-      /404/,
+    await expect(
+      client.request("GET", "parcels/yal-000000"),
+    ).rejects.toMatchObject({
+      name: "NotFoundError",
+      code: "not_found",
+      status: 404,
+      message: "Parcel not found",
+    });
+  });
+
+  it("carries the Retry-After seconds on a 429", async () => {
+    const { fetch } = stubFetch(
+      { message: "Too many requests" },
+      { status: 429, headers: { "retry-after": "12" } },
     );
+    const client = new HttpClient(config({ fetch }));
+
+    await expect(client.request("GET", "parcels")).rejects.toMatchObject({
+      code: "rate_limit",
+      retryAfter: 12,
+    });
   });
 });
