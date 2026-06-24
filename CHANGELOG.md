@@ -30,3 +30,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `fees.get({ from, to })` returning a `Fees` value object with `quote(commune,
   opts)`: it adds delivery, overweight, COD, and insurance into one total. The
   raw weight and fee math is also exported from `helpers` for use without a call.
+- Parcels: `list`/`paginate`, `get(tracking)` and `get([...])`, `create` (single,
+  throws on rejection), and `createMany` returning a `BatchResult` that splits
+  created from failed while keeping the raw map. `ParcelStatus` and
+  `FailureReason` are string-literal unions; masked GET/PATCH fields are noted.

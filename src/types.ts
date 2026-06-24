@@ -113,3 +113,154 @@ export interface Quote {
   insurance: number;
   total: number;
 }
+
+// The status and failure-reason values are the enumerated lists from the
+// Yalidine docs, kept verbatim so a parcel's last_status narrows correctly.
+export type ParcelStatus =
+  | "Pas encore expédié"
+  | "A vérifier"
+  | "En préparation"
+  | "Pas encore ramassé"
+  | "Prêt à expédier"
+  | "Ramassé"
+  | "Bloqué"
+  | "Débloqué"
+  | "Transfert"
+  | "Expédié"
+  | "Centre"
+  | "En localisation"
+  | "Vers Wilaya"
+  | "Reçu à Wilaya"
+  | "En attente du client"
+  | "Prêt pour livreur"
+  | "Sorti en livraison"
+  | "En attente"
+  | "En alerte"
+  | "Tentative échouée"
+  | "Livré"
+  | "Echèc livraison"
+  | "Retour vers centre"
+  | "Retourné au centre"
+  | "Retour transfert"
+  | "Retour groupé"
+  | "Retour à retirer"
+  | "Retour vers vendeur"
+  | "Retourné au vendeur"
+  | "Echange échoué";
+
+export type FailureReason =
+  | "Tentative de livraison échouée"
+  | "Client ne répond pas"
+  | "Téléphone injoignable"
+  | "Faux numéro"
+  | "Client absent (reporté)"
+  | "Client absent (échoué)"
+  | "Annulé par le client"
+  | "Commande double"
+  | "Client a refusé"
+  | "Produit erroné"
+  | "Produit manquant"
+  | "Produit cassé ou défectueux"
+  | "Client incapable de payer"
+  | "Adresse erronée"
+  | "Hors zone de couverture"
+  | "Annulé par l'expéditeur"
+  | "Bloqué par l'expéditeur";
+
+export interface Parcel {
+  tracking: string;
+  order_id: string;
+  // GET and PATCH responses mask these five fields. Never write a masked value
+  // back to your own database; it is a hidden placeholder, not the real data.
+  /** Masked in GET/PATCH responses. */
+  firstname: string;
+  /** Masked in GET/PATCH responses. */
+  familyname: string;
+  /** Masked in GET/PATCH responses. */
+  contact_phone: string;
+  /** Masked in GET/PATCH responses. */
+  address: string;
+  is_stopdesk: boolean;
+  stopdesk_id: number | null;
+  from_wilaya_name: string;
+  to_commune_name: string;
+  to_wilaya_name: string;
+  product_list: string;
+  price: number;
+  do_insurance: boolean;
+  declared_value: number;
+  length: number;
+  width: number;
+  height: number;
+  weight: number;
+  freeshipping: boolean;
+  has_exchange: boolean;
+  product_to_collect: string | null;
+  last_status: ParcelStatus;
+  date_creation: string;
+  date_last_status: string;
+  /** Masked in GET/PATCH responses: the phone inside the QR text is hidden. */
+  qr_text: string;
+  label: string;
+  payment_status?: string;
+}
+
+export type ParcelListParams = ListParams & {
+  tracking?: string | string[];
+  order_id?: string | string[];
+  from_wilaya_id?: number | number[];
+  to_wilaya_id?: number | number[];
+  to_commune_id?: number | number[];
+  status?: ParcelStatus | ParcelStatus[];
+  payment_status?: string;
+};
+
+export interface CreateParcelInput {
+  order_id: string;
+  from_wilaya_name: string;
+  firstname: string;
+  familyname: string;
+  contact_phone: string;
+  address: string;
+  to_commune_name: string;
+  to_wilaya_name: string;
+  product_list: string;
+  price: number;
+  do_insurance: boolean;
+  declared_value: number;
+  length: number;
+  width: number;
+  height: number;
+  weight: number;
+  freeshipping: boolean;
+  is_stopdesk: boolean;
+  /** Required when is_stopdesk is true. */
+  stopdesk_id?: number;
+  has_exchange: boolean;
+  /** Required when has_exchange is true. */
+  product_to_collect?: string;
+}
+
+export interface CreatedParcel {
+  success: true;
+  order_id: string;
+  tracking: string;
+  import_id: number;
+  label: string;
+  labels: string;
+}
+
+export interface ParcelCreateError {
+  success: false;
+  order_id: string;
+  message: string;
+}
+
+export type ParcelCreateResult = CreatedParcel | ParcelCreateError;
+
+export interface BatchResult {
+  created: CreatedParcel[];
+  failed: { orderId: string; message: string }[];
+  /** The raw API map keyed by order_id, for anything the split above omits. */
+  byOrderId: Record<string, ParcelCreateResult>;
+}

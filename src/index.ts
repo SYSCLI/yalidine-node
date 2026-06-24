@@ -30,6 +30,15 @@ export type {
   FeesGetParams,
   QuoteOptions,
   Quote,
+  Parcel,
+  ParcelStatus,
+  FailureReason,
+  ParcelListParams,
+  CreateParcelInput,
+  CreatedParcel,
+  ParcelCreateError,
+  ParcelCreateResult,
+  BatchResult,
 } from "./types";
 
 export {
