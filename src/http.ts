@@ -1,17 +1,25 @@
 // Low-level transport for the Yalidine client. Everything that touches the
 // network goes through here: header construction, query encoding, the timeout,
-// and JSON parsing. Resources call `request` and never build a URL themselves.
-//
-// Quota parsing and 429 retry arrive in later steps and slot into this same
-// `request` method.
+// quota tracking, the 429 retry, and JSON parsing. Resources call `request` and
+// never build a URL themselves.
 
-import { errorFromResponse } from "./errors";
+import { errorFromResponse, RateLimitError } from "./errors";
 import { createQuota, updateQuota, type Quota } from "./quota";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
 /** A fetch implementation compatible with the platform global. */
 export type FetchLike = typeof globalThis.fetch;
+
+export interface RetryConfig {
+  /** Total attempts including the first. 1 disables retrying. */
+  attempts: number;
+  /** Wait the Retry-After header when the API sends one. */
+  respectRetryAfter: boolean;
+}
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * One query parameter. Arrays become a single comma-joined value; `undefined`
@@ -34,6 +42,7 @@ export interface HttpClientConfig {
   baseUrl: string;
   fetch: FetchLike;
   timeoutMs: number;
+  retry: RetryConfig;
 }
 
 export interface RequestOptions {
@@ -132,10 +141,43 @@ export class HttpClient {
     };
   }
 
+  /**
+   * Send a request, retrying on 429 up to `retry.attempts`. Retrying is on by
+   * default because Yalidine bans accounts that keep hammering past the limit,
+   * so a brief backoff is safer than letting the call fail straight through.
+   */
   async request<T>(
     method: HttpMethod,
     path: string,
     options: RequestOptions = {},
+  ): Promise<T> {
+    const maxAttempts = Math.max(1, this.config.retry.attempts);
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.send<T>(method, path, options);
+      } catch (error) {
+        if (error instanceof RateLimitError && attempt < maxAttempts) {
+          await sleep(this.backoffMs(error, attempt));
+          continue;
+        }
+        throw error;
+      }
+    }
+  }
+
+  /** Wait the API's Retry-After when offered, otherwise an exponential backoff. */
+  private backoffMs(error: RateLimitError, attempt: number): number {
+    if (this.config.retry.respectRetryAfter && error.retryAfter !== undefined) {
+      return error.retryAfter * 1000;
+    }
+    return Math.min(2 ** (attempt - 1) * 500, 30_000);
+  }
+
+  private async send<T>(
+    method: HttpMethod,
+    path: string,
+    options: RequestOptions,
   ): Promise<T> {
     const hasBody = options.body !== undefined;
     const url = new URL(path, this.config.baseUrl);

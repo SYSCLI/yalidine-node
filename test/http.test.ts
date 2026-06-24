@@ -32,8 +32,27 @@ function config(overrides: Partial<HttpClientConfig> = {}): HttpClientConfig {
     baseUrl: "https://api.yalidine.app/v1/",
     fetch: stubFetch().fetch,
     timeoutMs: 30_000,
+    // Default to no retry so a single error surfaces straight away; the retry
+    // tests opt in with a higher attempt count.
+    retry: { attempts: 1, respectRetryAfter: true },
     ...overrides,
   };
+}
+
+// A fetch that returns each queued response in turn, counting the calls.
+function sequenceFetch(
+  responses: { body: unknown; init: ResponseInit }[],
+): { fetch: FetchLike; count: () => number } {
+  let i = 0;
+  const fetch: FetchLike = async () => {
+    const next = responses[Math.min(i, responses.length - 1)]!;
+    i++;
+    return new Response(JSON.stringify(next.body), {
+      headers: { "content-type": "application/json" },
+      ...next.init,
+    });
+  };
+  return { fetch, count: () => i };
 }
 
 describe("encodeQuery", () => {
@@ -195,5 +214,30 @@ describe("HttpClient.request", () => {
       code: "rate_limit",
     });
     expect(client.quota.perSecond.left).toBe(0);
+  });
+
+  it("retries a 429 and returns once the call succeeds", async () => {
+    const { fetch, count } = sequenceFetch([
+      { body: { message: "slow down" }, init: { status: 429, headers: { "retry-after": "0" } } },
+      { body: { total_data: 58 }, init: { status: 200 } },
+    ]);
+    const client = new HttpClient(config({ fetch, retry: { attempts: 3, respectRetryAfter: true } }));
+
+    const body = await client.request<{ total_data: number }>("GET", "wilayas");
+
+    expect(body.total_data).toBe(58);
+    expect(count()).toBe(2);
+  });
+
+  it("gives up with a RateLimitError after exhausting the attempts", async () => {
+    const { fetch, count } = sequenceFetch([
+      { body: { message: "slow down" }, init: { status: 429, headers: { "retry-after": "0" } } },
+    ]);
+    const client = new HttpClient(config({ fetch, retry: { attempts: 3, respectRetryAfter: true } }));
+
+    await expect(client.request("GET", "parcels")).rejects.toMatchObject({
+      code: "rate_limit",
+    });
+    expect(count()).toBe(3);
   });
 });

@@ -19,3 +19,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Quota tracking: a live `quota` object with per-second, per-minute, per-hour,
   and per-day windows, refreshed from the response headers after every call,
   including error responses.
+- Automatic retry on 429: on by default, waits the `Retry-After` value (or an
+  exponential backoff), retries up to `retry.attempts`, then surfaces
+  `RateLimitError`. On by default because the API bans repeat offenders.
