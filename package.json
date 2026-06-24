@@ -4,6 +4,14 @@
   "description": "Typed Yalidine API client for Node. Server-side only.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SYSCLI/yalidine-node.git"
+  },
+  "homepage": "https://github.com/SYSCLI/yalidine-node#readme",
+  "bugs": {
+    "url": "https://github.com/SYSCLI/yalidine-node/issues"
+  },
   "engines": {
     "node": ">=18"
   },
