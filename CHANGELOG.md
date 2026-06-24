@@ -51,3 +51,8 @@ First release. A typed, zero-dependency client covering the whole Yalidine API.
   match: quota headers are `second/minute/hour/day-quota-left` (no `x-` prefix),
   yes/no fields come back as `0`/`1` (the `Flag` type), and `Parcel` now carries
   the full set of returned fields, with nullable dimensions.
+- Verified the write path against the live API. Create accepts the boolean
+  flags as sent. Fixed `remove`: the delete endpoint answers with an array of
+  `{ tracking, deleted }`, not a map, so `DeleteResult` now exposes `deleted`
+  and `results` and reports the real trackings. Added the `message` field that
+  create returns on each parcel.

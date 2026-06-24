@@ -11,6 +11,7 @@ import type {
   BatchResult,
   UpdateParcelInput,
   DeleteResult,
+  ParcelDeleteResult,
 } from "../types";
 
 export class Parcels extends Resource {
@@ -78,7 +79,7 @@ export class Parcels extends Resource {
   remove(tracking: string[]): Promise<DeleteResult>;
   async remove(tracking: string | string[]): Promise<DeleteResult> {
     const list = Array.isArray(tracking) ? tracking : [tracking];
-    const raw = await this.http.request<Record<string, unknown>>(
+    const raw = await this.http.request<unknown>(
       "DELETE",
       `parcels/${list.join(",")}`,
     );
@@ -99,21 +100,16 @@ function unwrapParcel(body: unknown): Parcel {
   return body as Parcel;
 }
 
-function toDeleteResult(raw: Record<string, unknown>): DeleteResult {
-  const byTracking = raw ?? {};
-  const deleted = Object.entries(byTracking)
-    .filter(([, value]) => !isFailure(value))
-    .map(([tracking]) => tracking);
-  return { deleted, byTracking };
-}
-
-function isFailure(value: unknown): boolean {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "success" in value &&
-    (value as { success?: unknown }).success === false
-  );
+/**
+ * The delete endpoint answers with an array of { tracking, deleted } entries,
+ * not a map. Pull the confirmed trackings out and keep the raw entries.
+ */
+function toDeleteResult(raw: unknown): DeleteResult {
+  const results: ParcelDeleteResult[] = Array.isArray(raw) ? raw : [];
+  const deleted = results
+    .filter((entry) => entry.deleted)
+    .map((entry) => entry.tracking);
+  return { deleted, results };
 }
 
 /**

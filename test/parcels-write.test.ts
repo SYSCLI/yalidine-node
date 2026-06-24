@@ -52,8 +52,9 @@ describe("parcels.update", () => {
 });
 
 describe("parcels.remove", () => {
+  // The live API answers a delete with an array of { tracking, deleted }.
   it("deletes one tracking and reports it", async () => {
-    const { fetch, calls } = recorder({ "yal-9F3K21": { success: true } });
+    const { fetch, calls } = recorder([{ tracking: "yal-9F3K21", deleted: true }]);
 
     const result = await client(fetch).parcels.remove("yal-9F3K21");
 
@@ -62,10 +63,10 @@ describe("parcels.remove", () => {
   });
 
   it("splits a mixed multi-delete into kept and removed", async () => {
-    const { fetch, calls } = recorder({
-      "yal-9F3K21": { success: true },
-      "yal-7B2M88": { success: false, message: "already shipped" },
-    });
+    const { fetch, calls } = recorder([
+      { tracking: "yal-9F3K21", deleted: true },
+      { tracking: "yal-7B2M88", deleted: false },
+    ]);
 
     const result = await client(fetch).parcels.remove(["yal-9F3K21", "yal-7B2M88"]);
 
@@ -73,6 +74,7 @@ describe("parcels.remove", () => {
       "https://api.yalidine.app/v1/parcels/yal-9F3K21,yal-7B2M88",
     );
     expect(result.deleted).toEqual(["yal-9F3K21"]);
-    expect(result.byTracking["yal-7B2M88"]).toMatchObject({ message: "already shipped" });
+    expect(result.results).toHaveLength(2);
+    expect(result.results[1]).toMatchObject({ tracking: "yal-7B2M88", deleted: false });
   });
 });

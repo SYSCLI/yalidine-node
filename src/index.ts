@@ -42,6 +42,7 @@ export type {
   BatchResult,
   UpdateParcelInput,
   DeleteResult,
+  ParcelDeleteResult,
   History,
   HistoryListParams,
 } from "./types";

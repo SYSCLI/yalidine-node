@@ -271,8 +271,11 @@ export interface CreatedParcel {
   order_id: string;
   tracking: string;
   import_id: number;
+  /** Link to the single parcel's printable label. */
   label: string;
+  /** Link to the batch's labels (by import_id). */
   labels: string;
+  message: string;
 }
 
 export interface ParcelCreateError {
@@ -293,11 +296,17 @@ export interface BatchResult {
 /** Fields an update may change. Editing is only allowed while en préparation. */
 export type UpdateParcelInput = Partial<CreateParcelInput>;
 
+/** One entry from a delete call. The API answers with an array of these. */
+export interface ParcelDeleteResult {
+  tracking: string;
+  deleted: boolean;
+}
+
 export interface DeleteResult {
-  /** Trackings the API reported as removed. */
+  /** Trackings the API confirmed removed. */
   deleted: string[];
-  /** The raw response keyed by tracking, for the full detail. */
-  byTracking: Record<string, unknown>;
+  /** The raw per-tracking entries the API returned. */
+  results: ParcelDeleteResult[];
 }
 
 export interface History {
