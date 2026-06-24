@@ -170,4 +170,30 @@ describe("HttpClient.request", () => {
       retryAfter: 12,
     });
   });
+
+  it("reads quota from the response headers", async () => {
+    const { fetch } = stubFetch(
+      { data: [] },
+      { status: 200, headers: { "x-second-quota-left": "4", "x-day-quota-left": "8800" } },
+    );
+    const client = new HttpClient(config({ fetch }));
+
+    await client.request("GET", "wilayas");
+
+    expect(client.quota.perSecond.left).toBe(4);
+    expect(client.quota.perDay.left).toBe(8800);
+  });
+
+  it("still updates quota when the response is an error", async () => {
+    const { fetch } = stubFetch(
+      { message: "Too many requests" },
+      { status: 429, headers: { "x-second-quota-left": "0", "retry-after": "1" } },
+    );
+    const client = new HttpClient(config({ fetch }));
+
+    await expect(client.request("GET", "parcels")).rejects.toMatchObject({
+      code: "rate_limit",
+    });
+    expect(client.quota.perSecond.left).toBe(0);
+  });
 });

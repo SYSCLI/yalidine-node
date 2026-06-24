@@ -16,3 +16,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Error hierarchy: `YalidineError` with `AuthError`, `NotFoundError`,
   `RateLimitError` (carrying `retryAfter`), `RequestError`, and `ValidationError`.
   HTTP failures map from the status code; `RateLimitError` reads `Retry-After`.
+- Quota tracking: a live `quota` object with per-second, per-minute, per-hour,
+  and per-day windows, refreshed from the response headers after every call,
+  including error responses.

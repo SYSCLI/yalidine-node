@@ -16,3 +16,4 @@ export type {
   RateLimitErrorOptions,
   ValidationIssue,
 } from "./errors";
+export type { Quota, QuotaWindow } from "./quota";

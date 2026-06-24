@@ -6,6 +6,7 @@
 // `request` method.
 
 import { errorFromResponse } from "./errors";
+import { createQuota, updateQuota, type Quota } from "./quota";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -113,6 +114,12 @@ export function parseRetryAfter(value: string | null): number | undefined {
 
 export class HttpClient {
   private readonly config: HttpClientConfig;
+  private readonly quotaState: Quota = createQuota();
+
+  /** The most recent quota reading. Updated after every response. */
+  get quota(): Quota {
+    return this.quotaState;
+  }
 
   constructor(config: HttpClientConfig) {
     // new URL() treats a base without a trailing slash as a file and drops the
@@ -159,6 +166,10 @@ export class HttpClient {
         body: hasBody ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
       });
+
+      // Refresh quota from every response, success or failure: a 429 is exactly
+      // when the caller most needs to see how little is left.
+      updateQuota(this.quotaState, response.headers);
 
       const text = await response.text();
       let data: unknown;
