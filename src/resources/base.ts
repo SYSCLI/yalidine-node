@@ -17,6 +17,18 @@ export abstract class Resource {
     return new Page<T>(response, (link) => this.getPage<T>(link));
   }
 
+  /** Walk every page, yielding one record at a time until has_more is false. */
+  protected async *iterate<T>(
+    path: string,
+    query?: QueryParams,
+  ): AsyncIterableIterator<T> {
+    let page: Page<T> | undefined = await this.getPage<T>(path, query);
+    while (page) {
+      yield* page.data;
+      page = await page.nextPage();
+    }
+  }
+
   protected async getOne<T>(path: string, query?: QueryParams): Promise<T> {
     const response = await this.http.request<ListResponse<T>>("GET", path, {
       query,

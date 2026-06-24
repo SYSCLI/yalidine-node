@@ -25,3 +25,5 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Read-only reference resources: `wilayas`, `communes`, and `centers`, each with
   `list()` returning a `Page` and `get(id)` returning a single record. The
   `Yalidine` client resolves the base URL, timeout, retry, and fetch defaults.
+- `paginate()` async iterator on each list resource: `for await (const c of
+  yal.communes.paginate(...))` walks `links.next` until `has_more` is false.

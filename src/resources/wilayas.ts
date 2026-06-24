@@ -7,6 +7,10 @@ export class Wilayas extends Resource {
     return this.getPage<Wilaya>("wilayas", params);
   }
 
+  paginate(params?: WilayaListParams): AsyncIterableIterator<Wilaya> {
+    return this.iterate<Wilaya>("wilayas", params);
+  }
+
   get(id: number): Promise<Wilaya> {
     return this.getOne<Wilaya>(`wilayas/${id}`);
   }

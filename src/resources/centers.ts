@@ -7,6 +7,10 @@ export class Centers extends Resource {
     return this.getPage<Center>("centers", params);
   }
 
+  paginate(params?: CenterListParams): AsyncIterableIterator<Center> {
+    return this.iterate<Center>("centers", params);
+  }
+
   get(centerId: number): Promise<Center> {
     return this.getOne<Center>(`centers/${centerId}`);
   }

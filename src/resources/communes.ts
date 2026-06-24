@@ -7,6 +7,10 @@ export class Communes extends Resource {
     return this.getPage<Commune>("communes", params);
   }
 
+  paginate(params?: CommuneListParams): AsyncIterableIterator<Commune> {
+    return this.iterate<Commune>("communes", params);
+  }
+
   get(id: number): Promise<Commune> {
     return this.getOne<Commune>(`communes/${id}`);
   }
