@@ -22,3 +22,6 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Automatic retry on 429: on by default, waits the `Retry-After` value (or an
   exponential backoff), retries up to `retry.attempts`, then surfaces
   `RateLimitError`. On by default because the API bans repeat offenders.
+- Read-only reference resources: `wilayas`, `communes`, and `centers`, each with
+  `list()` returning a `Page` and `get(id)` returning a single record. The
+  `Yalidine` client resolves the base URL, timeout, retry, and fetch defaults.

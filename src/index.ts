@@ -1,7 +1,23 @@
 // Public entry point for the Yalidine client.
-//
-// The Yalidine class and the entity types land here as they are built. The
-// error classes are public already, so callers can catch and branch on them.
+
+export { Yalidine, type YalidineOptions } from "./client";
+
+export { Page } from "./pagination";
+export type { ListResponse, PageLinks } from "./pagination";
+
+export type { RetryConfig } from "./http";
+export type { Quota, QuotaWindow } from "./quota";
+
+export type {
+  ListParams,
+  Wilaya,
+  WilayaListParams,
+  Commune,
+  CommuneListParams,
+  Center,
+  CenterListParams,
+} from "./types";
+
 export {
   YalidineError,
   AuthError,
@@ -16,4 +32,3 @@ export type {
   RateLimitErrorOptions,
   ValidationIssue,
 } from "./errors";
-export type { Quota, QuotaWindow } from "./quota";

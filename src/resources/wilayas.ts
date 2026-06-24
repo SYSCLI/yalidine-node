@@ -1,0 +1,13 @@
+import { Resource } from "./base";
+import type { Page } from "../pagination";
+import type { Wilaya, WilayaListParams } from "../types";
+
+export class Wilayas extends Resource {
+  list(params?: WilayaListParams): Promise<Page<Wilaya>> {
+    return this.getPage<Wilaya>("wilayas", params);
+  }
+
+  get(id: number): Promise<Wilaya> {
+    return this.getOne<Wilaya>(`wilayas/${id}`);
+  }
+}
