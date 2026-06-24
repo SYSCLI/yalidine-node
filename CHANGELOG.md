@@ -43,3 +43,5 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reports the trackings the API removed alongside the raw response.
 - Histories: `histories.list`/`paginate` and `histories.get(tracking)` returning
   every status change for a parcel.
+- msw integration tests that drive the client through the real global fetch:
+  auth headers, listing with quota, parcel create, and a 429 retry end to end.
