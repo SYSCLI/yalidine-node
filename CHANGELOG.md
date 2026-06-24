@@ -41,3 +41,5 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Parcels `update(tracking, patch)` and `remove(tracking)` / `remove([...])`.
   Update validates only the provided fields and returns the parcel; remove
   reports the trackings the API removed alongside the raw response.
+- Histories: `histories.list`/`paginate` and `histories.get(tracking)` returning
+  every status change for a parcel.

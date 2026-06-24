@@ -5,6 +5,7 @@ import { Communes } from "./resources/communes";
 import { Centers } from "./resources/centers";
 import { FeesResource } from "./resources/fees";
 import { Parcels } from "./resources/parcels";
+import { Histories } from "./resources/histories";
 
 const DEFAULT_BASE_URL = "https://api.yalidine.app/v1/";
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -29,6 +30,7 @@ export class Yalidine {
   readonly centers: Centers;
   readonly fees: FeesResource;
   readonly parcels: Parcels;
+  readonly histories: Histories;
 
   private readonly http: HttpClient;
 
@@ -58,6 +60,7 @@ export class Yalidine {
     this.centers = new Centers(this.http);
     this.fees = new FeesResource(this.http);
     this.parcels = new Parcels(this.http);
+    this.histories = new Histories(this.http);
   }
 
   /** The latest rate-limit reading, refreshed after every request. */

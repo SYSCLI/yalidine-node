@@ -274,3 +274,23 @@ export interface DeleteResult {
   /** The raw response keyed by tracking, for the full detail. */
   byTracking: Record<string, unknown>;
 }
+
+export interface History {
+  tracking: string;
+  status: ParcelStatus;
+  date_status: string;
+  /** Set on a failed delivery; an empty string otherwise. */
+  reason: FailureReason | "";
+  center_id: number | null;
+  center_name: string | null;
+  wilaya_id: number | null;
+  wilaya_name: string | null;
+  commune_id: number | null;
+  commune_name: string | null;
+}
+
+export type HistoryListParams = ListParams & {
+  tracking?: string | string[];
+  status?: ParcelStatus | ParcelStatus[];
+  reason?: FailureReason | FailureReason[];
+};
