@@ -1,6 +1,7 @@
 import { Resource } from "./base";
 import type { Page, ListResponse } from "../pagination";
 import { NotFoundError, RequestError } from "../errors";
+import { validateCreateBatch } from "../validate";
 import type {
   Parcel,
   ParcelListParams,
@@ -53,6 +54,7 @@ export class Parcels extends Resource {
   }
 
   async createMany(parcels: CreateParcelInput[]): Promise<BatchResult> {
+    validateCreateBatch(parcels);
     const raw = await this.http.request<Record<string, ParcelCreateResult>>(
       "POST",
       "parcels",

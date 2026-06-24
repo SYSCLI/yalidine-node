@@ -34,3 +34,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   throws on rejection), and `createMany` returning a `BatchResult` that splits
   created from failed while keeping the raw map. `ParcelStatus` and
   `FailureReason` are string-literal unions; masked GET/PATCH fields are noted.
+- Client-side validation for parcel create and update: required fields,
+  `stopdesk_id` when `is_stopdesk`, `product_to_collect` when `has_exchange`,
+  the 0-150000 price range, and the phone format. Failures throw `ValidationError`
+  keyed by `order_id` before any request is sent.
