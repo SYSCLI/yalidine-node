@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Yalidine, ValidationError } from "../src";
 import type { FetchLike } from "../src/http";
 import type { CreateParcelInput } from "../src";
-import { validateCreateBatch } from "../src/validate";
+import { validateCreateBatch, validateUpdate } from "../src/validate";
 
 function parcel(overrides: Partial<CreateParcelInput> = {}): CreateParcelInput {
   return {
@@ -97,6 +97,17 @@ describe("validateCreateBatch", () => {
         { field: "order_id", message: "is repeated in this batch", orderId: "ORD-A" },
       ]);
     }
+  });
+});
+
+describe("validateUpdate", () => {
+  it("lets a patch switch to stop-desk without restating the desk id", () => {
+    expect(() => validateUpdate({ is_stopdesk: true }, "yal-1")).not.toThrow();
+    expect(() => validateUpdate({ has_exchange: true }, "yal-1")).not.toThrow();
+  });
+
+  it("still checks the fields a patch does carry", () => {
+    expect(() => validateUpdate({ contact_phone: "12" }, "yal-1")).toThrow(ValidationError);
   });
 });
 

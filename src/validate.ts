@@ -38,7 +38,10 @@ export function validateCreateBatch(parcels: CreateParcelInput[]): void {
   if (issues.length > 0) throw new ValidationError(issues);
 }
 
-/** Validate a partial update: only the fields actually present are checked. */
+/**
+ * Validate a partial update: only the fields actually present are checked, and
+ * the stop-desk and exchange conditionals are left to the API.
+ */
 export function validateUpdate(
   patch: Partial<CreateParcelInput>,
   orderId: string,
@@ -78,7 +81,9 @@ function collectIssues(
   }
 
   // Stop-desk delivery needs the desk id; an exchange needs the product to
-  // collect. Both are conditional on their flag being on.
+  // collect. Both are conditional on their flag being on. A patch is not held
+  // to this: the parcel may already carry the desk id or the product.
+  if (!requirePresence) return;
   if (parcel.is_stopdesk === true && parcel.stopdesk_id === undefined) {
     issues.push({
       field: "stopdesk_id",
