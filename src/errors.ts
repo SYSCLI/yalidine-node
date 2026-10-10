@@ -8,7 +8,10 @@ export type YalidineErrorCode =
   | "not_found"
   | "rate_limit"
   | "validation"
-  | "request";
+  | "request"
+  | "timeout"
+  | "network"
+  | "aborted";
 
 export interface YalidineErrorOptions {
   status?: number;
@@ -74,6 +77,30 @@ export class RateLimitError extends YalidineError {
 export class RequestError extends YalidineError {
   constructor(message: string, options: YalidineErrorOptions = {}) {
     super(message, "request", options);
+  }
+}
+
+/** The request did not finish within the configured timeoutMs. */
+export class TimeoutError extends YalidineError {
+  constructor(message: string, options: YalidineErrorOptions = {}) {
+    super(message, "timeout", options);
+  }
+}
+
+/** The request never got a response: DNS, TLS, a reset connection, and so on. */
+export class NetworkError extends YalidineError {
+  constructor(message: string, options: YalidineErrorOptions = {}) {
+    super(message, "network", options);
+  }
+}
+
+/** The caller's AbortSignal cancelled the request. */
+export class AbortedError extends YalidineError {
+  constructor(
+    message = "The request was aborted.",
+    options: YalidineErrorOptions = {},
+  ) {
+    super(message, "aborted", options);
   }
 }
 

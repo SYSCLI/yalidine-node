@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Yalidine, Fees } from "../src";
+import { Yalidine, Fees, ValidationError } from "../src";
 import type { FetchLike } from "../src/http";
 import {
   volumetricWeight,
@@ -99,5 +99,6 @@ describe("fees.get().quote", () => {
   it("throws for a commune outside the wilaya pair", async () => {
     const fees = await client().fees.get({ from: 5, to: 16 });
     expect(() => fees.quote(9999, { weight: 1 })).toThrow(/commune 9999/);
+    expect(() => fees.quote(9999, { weight: 1 })).toThrow(ValidationError);
   });
 });

@@ -54,6 +54,9 @@ export {
   RateLimitError,
   RequestError,
   ValidationError,
+  TimeoutError,
+  NetworkError,
+  AbortedError,
 } from "./errors";
 export type {
   YalidineErrorCode,

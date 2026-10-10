@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Yalidine } from "../src";
+import { Yalidine, YalidineError } from "../src";
 import type { FetchLike } from "../src/http";
 
 // A fetch that records the URLs it was asked for and replies with a canned
@@ -26,6 +26,7 @@ function client(fetch: FetchLike): Yalidine {
 describe("Yalidine constructor", () => {
   it("rejects missing credentials", () => {
     expect(() => new Yalidine({ id: "", token: "x" })).toThrow(/id and an API token/);
+    expect(() => new Yalidine({ id: "1", token: "" })).toThrow(YalidineError);
   });
 });
 

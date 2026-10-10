@@ -1,4 +1,5 @@
 import { Resource } from "./base";
+import { ValidationError } from "../errors";
 import { billableWeight, overweightFee, percentageFee } from "../helpers";
 import type {
   CommuneFee,
@@ -34,7 +35,8 @@ export class Fees {
   quote(communeId: number, options: QuoteOptions): Quote {
     const commune = this.data.per_commune[String(communeId)];
     if (!commune) {
-      throw new Error(
+      throw new ValidationError(
+        [{ field: "communeId", message: "has no fees for this wilaya pair" }],
         `No fees for commune ${communeId} between ${this.data.from_wilaya_name} and ${this.data.to_wilaya_name}.`,
       );
     }
@@ -44,7 +46,8 @@ export class Fees {
     const key = `${service}_${place}` as DeliveryKey;
     const base = commune[key];
     if (base === null || base === undefined) {
-      throw new Error(
+      throw new ValidationError(
+        [{ field: key, message: "is not available for this commune" }],
         `${key} delivery is not available for commune ${communeId}.`,
       );
     }

@@ -3,7 +3,15 @@
 // quota tracking, the 429 retry, and JSON parsing. Resources call `request` and
 // never build a URL themselves.
 
-import { errorFromResponse, RateLimitError, RequestError } from "./errors";
+import {
+  AbortedError,
+  errorFromResponse,
+  NetworkError,
+  RateLimitError,
+  RequestError,
+  TimeoutError,
+  YalidineError,
+} from "./errors";
 import { createQuota, updateQuota, type Quota } from "./quota";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
@@ -180,7 +188,11 @@ export class HttpClient {
         if (error instanceof RateLimitError && attempt < maxAttempts) {
           const wait = this.backoffMs(error, attempt);
           if (wait === undefined) throw error;
-          await sleep(wait, options.signal);
+          try {
+            await sleep(wait, options.signal);
+          } catch (reason) {
+            throw new AbortedError(undefined, { cause: reason });
+          }
           continue;
         }
         throw error;
@@ -221,9 +233,13 @@ export class HttpClient {
     const headers = buildHeaders(this.config, hasBody);
 
     const controller = new AbortController();
+    let timedOut = false;
     const timer =
       this.config.timeoutMs > 0
-        ? setTimeout(() => controller.abort(), this.config.timeoutMs)
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, this.config.timeoutMs)
         : undefined;
     const signal = options.signal;
     const onAbort = (): void => controller.abort(signal?.reason);
@@ -258,6 +274,20 @@ export class HttpClient {
       }
 
       return data as T;
+    } catch (error) {
+      // Everything leaves as a YalidineError, transport failures included.
+      if (error instanceof YalidineError) throw error;
+      if (timedOut) {
+        throw new TimeoutError(
+          `Yalidine did not answer within ${this.config.timeoutMs} ms.`,
+          { cause: error },
+        );
+      }
+      if (signal?.aborted) throw new AbortedError(undefined, { cause: error });
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new NetworkError(`Could not reach Yalidine: ${reason}`, {
+        cause: error,
+      });
     } finally {
       if (timer) clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);

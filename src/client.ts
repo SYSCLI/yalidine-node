@@ -1,4 +1,5 @@
 import { HttpClient, type FetchLike, type RetryConfig } from "./http";
+import { ValidationError } from "./errors";
 import type { Quota } from "./quota";
 import { Wilayas } from "./resources/wilayas";
 import { Communes } from "./resources/communes";
@@ -36,12 +37,16 @@ export class Yalidine {
 
   constructor(options: YalidineOptions) {
     if (!options.id || !options.token) {
-      throw new Error("Yalidine needs both an API id and an API token.");
+      throw new ValidationError(
+        [{ field: options.id ? "token" : "id", message: "is required" }],
+        "Yalidine needs both an API id and an API token.",
+      );
     }
 
     const fetchImpl = options.fetch ?? globalThis.fetch;
     if (typeof fetchImpl !== "function") {
-      throw new Error(
+      throw new ValidationError(
+        [{ field: "fetch", message: "is not available" }],
         "No fetch is available. Run on Node 18+ or pass one in options.fetch.",
       );
     }

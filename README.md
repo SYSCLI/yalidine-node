@@ -169,8 +169,14 @@ import { AuthError, NotFoundError, RateLimitError } from "@syscli/yalidine";
 ```
 
 `AuthError` (401/403), `NotFoundError` (404), `RateLimitError` (429, with
-`retryAfter`), `RequestError` (other 4xx/5xx), and `ValidationError` (client-side)
-all carry `status`, a stable `code`, and the parsed response `body`.
+`retryAfter`), `RequestError` (other 4xx/5xx), and `ValidationError` (client-side,
+including a `quote()` for a commune or option that has no price) all carry
+`status`, a stable `code`, and the parsed response `body`.
+
+Transport failures are wrapped too, with the original error on `cause`:
+`TimeoutError` when `timeoutMs` runs out, `AbortedError` when your own
+`AbortSignal` cancels the call, and `NetworkError` when no response arrives at
+all.
 
 ## Limitations
 

@@ -6,6 +6,7 @@ import {
   type FetchLike,
   type HttpClientConfig,
 } from "../src/http";
+import { AbortedError, NetworkError, TimeoutError } from "../src/errors";
 
 // A fetch stub that records the last call and returns a canned JSON response.
 // Resources are tested against msw later; the transport only needs to prove it
@@ -267,7 +268,7 @@ describe("HttpClient.request", () => {
     const started = Date.now();
     await expect(
       client.request("GET", "parcels", { signal: controller.signal }),
-    ).rejects.toBeDefined();
+    ).rejects.toBeInstanceOf(AbortedError);
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(count()).toBe(1);
   });
@@ -293,5 +294,45 @@ describe("HttpClient.request", () => {
 
     expect(added).toHaveLength(1);
     expect(removed).toEqual(added);
+  });
+});
+
+// A fetch that never answers on its own and rejects once its signal aborts.
+const hangingFetch: FetchLike = (_input, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+  });
+
+describe("transport failures", () => {
+  it("raises a TimeoutError when the API is too slow", async () => {
+    const client = new HttpClient(config({ fetch: hangingFetch, timeoutMs: 20 }));
+
+    const error = await client.request("GET", "wilayas").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TimeoutError);
+    expect(error).toMatchObject({ code: "timeout" });
+    expect((error as Error).cause).toBeDefined();
+  });
+
+  it("raises an AbortedError when the caller cancels", async () => {
+    const client = new HttpClient(config({ fetch: hangingFetch }));
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 10);
+
+    await expect(
+      client.request("GET", "wilayas", { signal: controller.signal }),
+    ).rejects.toBeInstanceOf(AbortedError);
+  });
+
+  it("raises a NetworkError, keeping the cause, when fetch itself fails", async () => {
+    const cause = new TypeError("fetch failed");
+    const fetch: FetchLike = async () => {
+      throw cause;
+    };
+    const client = new HttpClient(config({ fetch }));
+
+    const error = await client.request("GET", "wilayas").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as Error).cause).toBe(cause);
+    expect((error as Error).message).not.toContain("secret-token");
   });
 });
