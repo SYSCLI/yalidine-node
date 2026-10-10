@@ -58,6 +58,7 @@ export class Parcels extends Resource {
   }
 
   async createMany(parcels: CreateParcelInput[]): Promise<BatchResult> {
+    if (parcels.length === 0) return { created: [], failed: [], byOrderId: {} };
     validateCreateBatch(parcels);
     const raw = await this.http.request<Record<string, ParcelCreateResult>>(
       "POST",

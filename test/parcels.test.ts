@@ -111,6 +111,14 @@ describe("parcels.createMany", () => {
     ]);
     expect(Object.keys(result.byOrderId)).toEqual(["ORD-1", "ORD-2"]);
   });
+  it("returns an empty result for an empty batch without a request", async () => {
+    const { fetch, calls } = recorder(() => ({}));
+
+    const result = await client(fetch).parcels.createMany([]);
+
+    expect(result).toEqual({ created: [], failed: [], byOrderId: {} });
+    expect(calls).toHaveLength(0);
+  });
 });
 
 describe("parcels.create", () => {
