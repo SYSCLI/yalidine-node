@@ -3,6 +3,7 @@ import {
   HttpClient,
   encodeQuery,
   buildHeaders,
+  parseRetryAfter,
   type FetchLike,
   type HttpClientConfig,
 } from "../src/http";
@@ -93,6 +94,19 @@ describe("encodeQuery", () => {
   it("percent-encodes keys and scalar values", () => {
     expect(encodeQuery({ tracking: "yal-9F3K21" })).toBe("?tracking=yal-9F3K21");
     expect(encodeQuery({ q: "Bordj Bou" })).toBe("?q=Bordj%20Bou");
+  });
+});
+
+describe("parseRetryAfter", () => {
+  it("reads seconds and HTTP dates, and ignores junk", () => {
+    expect(parseRetryAfter("12")).toBe(12);
+    expect(parseRetryAfter(null)).toBeUndefined();
+    expect(parseRetryAfter("soon")).toBeUndefined();
+    const inTen = new Date(Date.now() + 10_000).toUTCString();
+    const seconds = parseRetryAfter(inTen)!;
+    expect(seconds).toBeGreaterThanOrEqual(8);
+    expect(seconds).toBeLessThanOrEqual(10);
+    expect(parseRetryAfter(new Date(0).toUTCString())).toBe(0);
   });
 });
 

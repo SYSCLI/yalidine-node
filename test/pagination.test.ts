@@ -74,3 +74,49 @@ describe("paginate", () => {
     expect(urls).toHaveLength(2);
   });
 });
+
+describe("paginate on every list resource", () => {
+  // One page per resource, so each walk makes a single request.
+  function onePage(urls: string[]): FetchLike {
+    return async (input) => {
+      urls.push(String(input));
+      return new Response(
+        JSON.stringify({ has_more: false, total_data: 1, data: [{ id: 1 }] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+  }
+
+  it("walks wilayas, centers, parcels, and histories", async () => {
+    const urls: string[] = [];
+    const yal = client(onePage(urls));
+    const counts: number[] = [];
+
+    for (const walk of [
+      yal.wilayas.paginate(),
+      yal.centers.paginate({ wilaya_id: 16 }),
+      yal.parcels.paginate({ to_wilaya_id: 16 }),
+      yal.histories.paginate({ tracking: "yal-1" }),
+    ]) {
+      let n = 0;
+      for await (const _ of walk) n++;
+      counts.push(n);
+    }
+
+    expect(counts).toEqual([1, 1, 1, 1]);
+    expect(urls).toEqual([
+      "https://api.yalidine.app/v1/wilayas",
+      "https://api.yalidine.app/v1/centers?wilaya_id=16",
+      "https://api.yalidine.app/v1/parcels?to_wilaya_id=16",
+      "https://api.yalidine.app/v1/histories?tracking=yal-1",
+    ]);
+  });
+
+  it("lists parcels into a Page", async () => {
+    const urls: string[] = [];
+    const page = await client(onePage(urls)).parcels.list({ page_size: 1 });
+    expect(page.total).toBe(1);
+    expect(page.hasMore).toBe(false);
+    expect(urls[0]).toBe("https://api.yalidine.app/v1/parcels?page_size=1");
+  });
+});

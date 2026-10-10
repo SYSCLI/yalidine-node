@@ -5,6 +5,7 @@ import {
   volumetricWeight,
   billableWeight,
   overweightFee,
+  percentageFee,
 } from "../src/helpers";
 
 // Batna (5) to Alger (16). Alger Centre = 1601.
@@ -51,9 +52,19 @@ describe("helpers", () => {
     expect(overweightFee(5, 50)).toBe(0);
     expect(overweightFee(12, 50)).toBe(350);
   });
+
+  it("takes a percentage of the base", () => {
+    expect(percentageFee(1, 12000)).toBe(120);
+    expect(percentageFee(0, 12000)).toBe(0);
+  });
 });
 
 describe("fees.get().quote", () => {
+  it("exposes the per-commune prices", async () => {
+    const fees = await client().fees.get({ from: 5, to: 16 });
+    expect(fees.perCommune["1601"]!.express_desk).toBe(400);
+  });
+
   it("totals a heavy, insured stop-desk shipment", async () => {
     const fees = await client().fees.get({ from: 5, to: 16 });
     expect(fees).toBeInstanceOf(Fees);
