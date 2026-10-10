@@ -54,7 +54,7 @@ describe("resource paths", () => {
     const yal = client(fetch);
     await yal.histories.get("a/b");
     await yal.parcels.update("a/b", { price: 100 }).catch(() => undefined);
-    await yal.parcels.remove(["a/b", "c"]);
+    await yal.parcels.remove(["a/b", "c"]).catch(() => undefined);
     expect(urls).toEqual([
       "https://api.yalidine.app/v1/histories/a%2Fb",
       "https://api.yalidine.app/v1/parcels/a%2Fb",

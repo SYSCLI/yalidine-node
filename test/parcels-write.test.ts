@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Yalidine, ValidationError } from "../src";
+import { Yalidine, ValidationError, RequestError } from "../src";
 import type { FetchLike } from "../src/http";
 
 function recorder(reply: unknown): {
@@ -76,5 +76,52 @@ describe("parcels.remove", () => {
     expect(result.deleted).toEqual(["yal-9F3K21"]);
     expect(result.results).toHaveLength(2);
     expect(result.results[1]).toMatchObject({ tracking: "yal-7B2M88", deleted: false });
+  });
+});
+
+describe("unexpected response shapes", () => {
+  const input = {
+    order_id: "ORD-1",
+    from_wilaya_name: "Batna",
+    firstname: "Amine",
+    familyname: "Khelifi",
+    contact_phone: "0661234567",
+    address: "12 Rue Didouche Mourad",
+    to_commune_name: "Alger Centre",
+    to_wilaya_name: "Alger",
+    product_list: "Casque audio",
+    price: 8500,
+    do_insurance: false,
+    declared_value: 8500,
+    length: 25,
+    width: 20,
+    height: 15,
+    weight: 2,
+    freeshipping: false,
+    is_stopdesk: false,
+    has_exchange: false,
+  };
+
+  it("raises a RequestError when create answers with something other than a map", async () => {
+    for (const reply of [null, "ok", [1, 2], { "ORD-1": "yes" }]) {
+      const { fetch } = recorder(reply);
+      await expect(client(fetch).parcels.createMany([input])).rejects.toBeInstanceOf(
+        RequestError,
+      );
+    }
+  });
+
+  it("raises a RequestError when update returns no parcel", async () => {
+    const { fetch } = recorder({ data: [] });
+    await expect(
+      client(fetch).parcels.update("yal-9F3K21", { price: 100 }),
+    ).rejects.toBeInstanceOf(RequestError);
+  });
+
+  it("raises a RequestError when delete does not answer with a list", async () => {
+    const { fetch } = recorder({ "yal-9F3K21": true });
+    await expect(client(fetch).parcels.remove("yal-9F3K21")).rejects.toBeInstanceOf(
+      RequestError,
+    );
   });
 });

@@ -60,11 +60,9 @@ export class Parcels extends Resource {
   async createMany(parcels: CreateParcelInput[]): Promise<BatchResult> {
     if (parcels.length === 0) return { created: [], failed: [], byOrderId: {} };
     validateCreateBatch(parcels);
-    const raw = await this.http.request<Record<string, ParcelCreateResult>>(
-      "POST",
-      "parcels",
-      { body: parcels },
-    );
+    const raw = await this.http.request<unknown>("POST", "parcels", {
+      body: parcels,
+    });
     return toBatchResult(raw);
   }
 
@@ -90,15 +88,12 @@ export class Parcels extends Resource {
 
 /** The PATCH body is the updated parcel, sometimes wrapped in a list envelope. */
 function unwrapParcel(body: unknown): Parcel {
-  if (
-    body &&
-    typeof body === "object" &&
-    "data" in body &&
-    Array.isArray((body as ListResponse<Parcel>).data)
-  ) {
-    return (body as ListResponse<Parcel>).data[0] as Parcel;
+  const parcel =
+    isObject(body) && Array.isArray(body.data) ? body.data[0] : body;
+  if (!isObject(parcel) || typeof parcel.tracking !== "string") {
+    throw unexpected("update", body);
   }
-  return body as Parcel;
+  return parcel as unknown as Parcel;
 }
 
 /**
@@ -106,7 +101,8 @@ function unwrapParcel(body: unknown): Parcel {
  * not a map. Pull the confirmed trackings out and keep the raw entries.
  */
 function toDeleteResult(raw: unknown): DeleteResult {
-  const results: ParcelDeleteResult[] = Array.isArray(raw) ? raw : [];
+  if (!Array.isArray(raw) || !raw.every(isObject)) throw unexpected("delete", raw);
+  const results = raw as unknown as ParcelDeleteResult[];
   const deleted = results
     .filter((entry) => entry.deleted)
     .map((entry) => entry.tracking);
@@ -118,14 +114,26 @@ function toDeleteResult(raw: unknown): DeleteResult {
  * success or a failure. Split it into the two lists callers actually want,
  * keeping the raw map for the rest.
  */
-function toBatchResult(raw: Record<string, ParcelCreateResult>): BatchResult {
+function toBatchResult(raw: unknown): BatchResult {
+  if (!isObject(raw) || !Object.values(raw).every(isObject)) {
+    throw unexpected("create", raw);
+  }
+  const byOrderId = raw as Record<string, ParcelCreateResult>;
   const created: CreatedParcel[] = [];
   const failed: { orderId: string; message: string }[] = [];
 
-  for (const [orderId, result] of Object.entries(raw)) {
-    if (result.success) created.push(result);
-    else failed.push({ orderId, message: result.message });
+  for (const [orderId, result] of Object.entries(byOrderId)) {
+    if (result.success === true) created.push(result);
+    else failed.push({ orderId, message: result.message ?? "Parcel creation failed." });
   }
 
-  return { created, failed, byOrderId: raw };
+  return { created, failed, byOrderId };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function unexpected(action: string, body: unknown): RequestError {
+  return new RequestError(`Unexpected response shape from parcel ${action}.`, { body });
 }
