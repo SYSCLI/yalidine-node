@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   HttpClient,
   encodeQuery,
@@ -274,26 +274,15 @@ describe("HttpClient.request", () => {
   });
 
   it("removes its abort listener from the caller signal", async () => {
-    const controller = new AbortController();
-    const added: unknown[] = [];
-    const removed: unknown[] = [];
-    const signal = controller.signal;
-    const add = signal.addEventListener.bind(signal);
-    const remove = signal.removeEventListener.bind(signal);
-    signal.addEventListener = ((type: string, fn: EventListener, o?: AddEventListenerOptions) => {
-      added.push(fn);
-      add(type, fn, o);
-    }) as typeof signal.addEventListener;
-    signal.removeEventListener = ((type: string, fn: EventListener) => {
-      removed.push(fn);
-      remove(type, fn);
-    }) as typeof signal.removeEventListener;
+    const signal = new AbortController().signal;
+    const add = vi.spyOn(signal, "addEventListener");
+    const remove = vi.spyOn(signal, "removeEventListener");
 
     const client = new HttpClient(config({ fetch: stubFetch({ data: [] }).fetch }));
     await client.request("GET", "wilayas", { signal });
 
-    expect(added).toHaveLength(1);
-    expect(removed).toEqual(added);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith("abort", add.mock.calls[0]![1]);
   });
 });
 
