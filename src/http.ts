@@ -3,7 +3,7 @@
 // quota tracking, the 429 retry, and JSON parsing. Resources call `request` and
 // never build a URL themselves.
 
-import { errorFromResponse, RateLimitError } from "./errors";
+import { errorFromResponse, RateLimitError, RequestError } from "./errors";
 import { createQuota, updateQuota, type Quota } from "./quota";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
@@ -181,6 +181,13 @@ export class HttpClient {
   ): Promise<T> {
     const hasBody = options.body !== undefined;
     const url = new URL(path, this.config.baseUrl);
+    // Pagination links are absolute. Never carry the credentials to a host
+    // other than the configured API.
+    if (url.origin !== new URL(this.config.baseUrl).origin) {
+      throw new RequestError(
+        `Refusing to send credentials to ${url.origin}; it does not match the base URL.`,
+      );
+    }
     // Append our own query string rather than using URLSearchParams: it would
     // re-encode the commas in array values and has no notion of bare flags.
     const target = `${url.toString()}${encodeQuery(options.query)}`;

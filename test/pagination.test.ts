@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { Yalidine } from "../src";
+import { Yalidine, RequestError } from "../src";
 import type { FetchLike } from "../src/http";
 
 // Two communes pages: the first points at the second through links.next, the
 // second closes the run with has_more false.
-function twoPageFetch(): { fetch: FetchLike; urls: string[] } {
+function twoPageFetch(
+  pageTwoUrl = "https://api.yalidine.app/v1/communes?page=2&wilaya_id=16",
+): { fetch: FetchLike; urls: string[] } {
   const urls: string[] = [];
-  const pageTwoUrl = "https://api.yalidine.app/v1/communes?page=2&wilaya_id=16";
 
   const pageOne = {
     has_more: true,
@@ -49,6 +50,14 @@ describe("Page.nextPage", () => {
     const second = await first.nextPage();
     expect(second?.data[0]!.name).toBe("Bab El Oued");
     expect(await second!.nextPage()).toBeUndefined();
+  });
+
+  it("refuses a next link on another host and sends nothing there", async () => {
+    const { fetch, urls } = twoPageFetch("https://evil.example/v1/communes?page=2");
+    const first = await client(fetch).communes.list({ wilaya_id: 16 });
+
+    await expect(first.nextPage()).rejects.toBeInstanceOf(RequestError);
+    expect(urls).toHaveLength(1);
   });
 });
 
