@@ -88,6 +88,16 @@ describe("validateCreateBatch", () => {
       expect(issues.every((i) => i.orderId === "ORD-B")).toBe(true);
     }
   });
+  it("rejects an order_id repeated within one batch", () => {
+    try {
+      validateCreateBatch([parcel({ order_id: "ORD-A" }), parcel({ order_id: "ORD-A" })]);
+      throw new Error("expected a ValidationError");
+    } catch (error) {
+      expect((error as ValidationError).issues).toEqual([
+        { field: "order_id", message: "is repeated in this batch", orderId: "ORD-A" },
+      ]);
+    }
+  });
 });
 
 describe("createMany validation", () => {

@@ -24,9 +24,16 @@ const PRICE_MAX = 150_000;
 /** Validate a batch of new parcels, keyed by order_id, or index as a fallback. */
 export function validateCreateBatch(parcels: CreateParcelInput[]): void {
   const issues: ValidationIssue[] = [];
+  const seen = new Set<string>();
   parcels.forEach((parcel, index) => {
     const orderId = parcel.order_id || `#${index}`;
     collectIssues(parcel, orderId, issues, true);
+    // The API answers with a map keyed by order_id, so a repeat would silently
+    // hide one of the results.
+    if (parcel.order_id && seen.has(parcel.order_id)) {
+      issues.push({ field: "order_id", message: "is repeated in this batch", orderId });
+    }
+    seen.add(parcel.order_id);
   });
   if (issues.length > 0) throw new ValidationError(issues);
 }
