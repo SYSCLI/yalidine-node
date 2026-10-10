@@ -1,4 +1,5 @@
 import { Resource } from "./base";
+import { pathSegment } from "../path";
 import type { Page } from "../pagination";
 import type { Center, CenterListParams } from "../types";
 
@@ -12,6 +13,7 @@ export class Centers extends Resource {
   }
 
   get(centerId: number): Promise<Center> {
-    return this.getOne<Center>(`centers/${centerId}`);
+    const id = pathSegment(centerId, "center_id");
+    return this.getOne<Center>(`centers/${id}`);
   }
 }

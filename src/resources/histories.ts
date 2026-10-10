@@ -1,4 +1,5 @@
 import { Resource } from "./base";
+import { pathSegment } from "../path";
 import type { Page, ListResponse } from "../pagination";
 import type { History, HistoryListParams } from "../types";
 
@@ -15,7 +16,7 @@ export class Histories extends Resource {
   async get(tracking: string): Promise<History[]> {
     const response = await this.http.request<ListResponse<History>>(
       "GET",
-      `histories/${tracking}`,
+      `histories/${pathSegment(tracking, "tracking")}`,
     );
     return response.data ?? [];
   }

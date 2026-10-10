@@ -1,4 +1,5 @@
 import { Resource } from "./base";
+import { pathSegment } from "../path";
 import type { Page } from "../pagination";
 import type { Wilaya, WilayaListParams } from "../types";
 
@@ -12,6 +13,6 @@ export class Wilayas extends Resource {
   }
 
   get(id: number): Promise<Wilaya> {
-    return this.getOne<Wilaya>(`wilayas/${id}`);
+    return this.getOne<Wilaya>(`wilayas/${pathSegment(id)}`);
   }
 }

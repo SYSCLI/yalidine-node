@@ -1,4 +1,5 @@
 import { Resource } from "./base";
+import { pathList, pathSegment } from "../path";
 import type { Page, ListResponse } from "../pagination";
 import { NotFoundError, RequestError } from "../errors";
 import { validateCreateBatch, validateUpdate } from "../validate";
@@ -29,14 +30,14 @@ export class Parcels extends Resource {
     if (Array.isArray(tracking)) {
       const response = await this.http.request<ListResponse<Parcel>>(
         "GET",
-        `parcels/${tracking.join(",")}`,
+        `parcels/${pathList(tracking, "tracking")}`,
       );
       return response.data ?? [];
     }
 
     const response = await this.http.request<ListResponse<Parcel>>(
       "GET",
-      `parcels/${tracking}`,
+      `parcels/${pathSegment(tracking, "tracking")}`,
     );
     const parcel = response.data?.[0];
     if (!parcel) throw new NotFoundError(`Parcel ${tracking} was not found.`);
@@ -69,9 +70,8 @@ export class Parcels extends Resource {
   /** Edit a parcel. The API only allows this while it is still en préparation. */
   async update(tracking: string, patch: UpdateParcelInput): Promise<Parcel> {
     validateUpdate(patch, tracking);
-    const body = await this.http.request<unknown>("PATCH", `parcels/${tracking}`, {
-      body: patch,
-    });
+    const path = `parcels/${pathSegment(tracking, "tracking")}`;
+    const body = await this.http.request<unknown>("PATCH", path, { body: patch });
     return unwrapParcel(body);
   }
 
@@ -81,7 +81,7 @@ export class Parcels extends Resource {
     const list = Array.isArray(tracking) ? tracking : [tracking];
     const raw = await this.http.request<unknown>(
       "DELETE",
-      `parcels/${list.join(",")}`,
+      `parcels/${pathList(list, "tracking")}`,
     );
     return toDeleteResult(raw);
   }
