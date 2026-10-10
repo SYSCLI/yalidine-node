@@ -240,4 +240,58 @@ describe("HttpClient.request", () => {
     });
     expect(count()).toBe(3);
   });
+
+  it("does not wait out a Retry-After past the cap", async () => {
+    const { fetch, count } = sequenceFetch([
+      { body: { message: "slow down" }, init: { status: 429, headers: { "retry-after": "3600" } } },
+    ]);
+    const client = new HttpClient(
+      config({ fetch, retry: { attempts: 3, respectRetryAfter: true, maxWaitSeconds: 60 } }),
+    );
+
+    await expect(client.request("GET", "parcels")).rejects.toMatchObject({
+      code: "rate_limit",
+      retryAfter: 3600,
+    });
+    expect(count()).toBe(1);
+  });
+
+  it("stops waiting between retries when the caller aborts", async () => {
+    const { fetch, count } = sequenceFetch([
+      { body: { message: "slow down" }, init: { status: 429, headers: { "retry-after": "30" } } },
+    ]);
+    const client = new HttpClient(config({ fetch, retry: { attempts: 3, respectRetryAfter: true } }));
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 20);
+
+    const started = Date.now();
+    await expect(
+      client.request("GET", "parcels", { signal: controller.signal }),
+    ).rejects.toBeDefined();
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(count()).toBe(1);
+  });
+
+  it("removes its abort listener from the caller signal", async () => {
+    const controller = new AbortController();
+    const added: unknown[] = [];
+    const removed: unknown[] = [];
+    const signal = controller.signal;
+    const add = signal.addEventListener.bind(signal);
+    const remove = signal.removeEventListener.bind(signal);
+    signal.addEventListener = ((type: string, fn: EventListener, o?: AddEventListenerOptions) => {
+      added.push(fn);
+      add(type, fn, o);
+    }) as typeof signal.addEventListener;
+    signal.removeEventListener = ((type: string, fn: EventListener) => {
+      removed.push(fn);
+      remove(type, fn);
+    }) as typeof signal.removeEventListener;
+
+    const client = new HttpClient(config({ fetch: stubFetch({ data: [] }).fetch }));
+    await client.request("GET", "wilayas", { signal });
+
+    expect(added).toHaveLength(1);
+    expect(removed).toEqual(added);
+  });
 });

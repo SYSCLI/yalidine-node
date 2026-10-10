@@ -16,10 +16,30 @@ export interface RetryConfig {
   attempts: number;
   /** Wait the Retry-After header when the API sends one. */
   respectRetryAfter: boolean;
+  /**
+   * Longest Retry-After, in seconds, worth waiting for. A longer one surfaces
+   * the RateLimitError straight away. Defaults to 60.
+   */
+  maxWaitSeconds?: number;
 }
 
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+const DEFAULT_MAX_WAIT_SECONDS = 60;
+
+/** Wait `ms`, or reject with the signal's reason as soon as it aborts. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
 
 /**
  * One query parameter. Arrays become a single comma-joined value; `undefined`
@@ -158,7 +178,9 @@ export class HttpClient {
         return await this.send<T>(method, path, options);
       } catch (error) {
         if (error instanceof RateLimitError && attempt < maxAttempts) {
-          await sleep(this.backoffMs(error, attempt));
+          const wait = this.backoffMs(error, attempt);
+          if (wait === undefined) throw error;
+          await sleep(wait, options.signal);
           continue;
         }
         throw error;
@@ -166,10 +188,14 @@ export class HttpClient {
     }
   }
 
-  /** Wait the API's Retry-After when offered, otherwise an exponential backoff. */
-  private backoffMs(error: RateLimitError, attempt: number): number {
+  /**
+   * Wait the API's Retry-After when offered, otherwise an exponential backoff.
+   * Undefined means the Retry-After is past the cap and not worth waiting for.
+   */
+  private backoffMs(error: RateLimitError, attempt: number): number | undefined {
     if (this.config.retry.respectRetryAfter && error.retryAfter !== undefined) {
-      return error.retryAfter * 1000;
+      const cap = this.config.retry.maxWaitSeconds ?? DEFAULT_MAX_WAIT_SECONDS;
+      return error.retryAfter > cap ? undefined : error.retryAfter * 1000;
     }
     return Math.min(2 ** (attempt - 1) * 500, 30_000);
   }
@@ -199,13 +225,10 @@ export class HttpClient {
       this.config.timeoutMs > 0
         ? setTimeout(() => controller.abort(), this.config.timeoutMs)
         : undefined;
-    if (options.signal) {
-      if (options.signal.aborted) controller.abort();
-      else
-        options.signal.addEventListener("abort", () => controller.abort(), {
-          once: true,
-        });
-    }
+    const signal = options.signal;
+    const onAbort = (): void => controller.abort(signal?.reason);
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
 
     const fetchImpl = this.config.fetch;
     try {
@@ -237,6 +260,7 @@ export class HttpClient {
       return data as T;
     } finally {
       if (timer) clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
   }
 }
