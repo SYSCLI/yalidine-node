@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # vitest 4 needs Node 20 or newer. Node 18 still builds and loads the
+      # package below, which is what the runtime support promises.
+      - run: npm test
+        if: matrix.node != 18
+      - run: npm run build
+      - name: Pack smoke test
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP"/syscli-yalidine-*.tgz
+          node -e "const y = require('@syscli/yalidine'); if (typeof y.Yalidine !== 'function') process.exit(1)"
+          node --input-type=module -e "import { Yalidine } from '@syscli/yalidine'; if (typeof Yalidine !== 'function') process.exit(1)"
