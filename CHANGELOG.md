@@ -4,6 +4,43 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims
 to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `TimeoutError`, `NetworkError`, and `AbortedError`, so transport failures
+  are `YalidineError`s too, each with the original error on `cause`.
+- `retry.maxWaitSeconds` (default 60): a longer `Retry-After` surfaces the
+  `RateLimitError` at once instead of holding the call.
+- CI on Node 18, 20, and 22 with typecheck, tests, build, and a pack smoke
+  test. `prepublishOnly` now runs typecheck and tests before the build.
+- `author` and a `./package.json` entry in `exports`.
+
+### Changed
+
+- `Fees.quote()` and the constructor throw `ValidationError` instead of a
+  plain `Error`.
+- `update()` no longer demands `stopdesk_id` or `product_to_collect` when a
+  patch turns the matching flag on; those checks apply to creates only.
+- `createMany([])` returns an empty result without sending a request.
+- `npm run typecheck` also covers the tests and examples.
+- Dev dependencies: vitest 4.1 and esbuild 0.28; `npm audit` is clean. The
+  test suite needs Node 20+; the package itself still supports Node 18.
+
+### Fixed
+
+- Ids and trackings are percent-encoded in request paths, and empty, `.`, and
+  `..` values are refused, so a crafted tracking cannot reach another
+  endpoint.
+- Pagination links are only followed on the origin of the base URL, so the
+  API credentials are never sent to another host.
+- The abort listener on a caller's signal is removed when a request settles,
+  and the wait between retries ends when that signal aborts.
+- A repeated `order_id` in one batch is rejected before sending; the reply is
+  keyed by order_id and would otherwise drop one of the results.
+- Unexpected create, update, and delete responses raise a `RequestError` with
+  the body instead of crashing or returning `undefined`.
+
 ## [0.1.0] - 2026-06-24
 
 First release. A typed, zero-dependency client covering the whole Yalidine API.
