@@ -27,7 +27,7 @@ const yal = new Yalidine({
   token: process.env.YALIDINE_API_TOKEN!,
 });
 
-// Reference data. Alger is 16, Sétif is 19, Batna is 5.
+// Reference data. Alger is 16, Setif is 19, Batna is 5.
 const wilayas = await yal.wilayas.list();
 const desks = await yal.centers.list({ wilaya_id: 16 });
 
@@ -88,6 +88,9 @@ const yal = new Yalidine({
 });
 ```
 
+A `Retry-After` longer than `retry.maxWaitSeconds` (60 by default) is not waited
+out: the `RateLimitError` surfaces at once so a request never hangs for an hour.
+
 ## Pagination
 
 `list()` returns a `Page`. Step through it with `nextPage()`, or let
@@ -122,8 +125,8 @@ const quote = fees.quote(1601, {
 // { delivery, overweight, cod, insurance, total }
 ```
 
-The same functions are exported on their own (`billableWeight`, `overweightFee`,
-`percentageFee`) when you already hold the rates and want to skip the call.
+The same functions are exported on their own (`volumetricWeight`,
+`billableWeight`, `overweightFee`, `percentageFee`) when you already hold the rates and want to skip the call.
 
 ## Batch creation
 
@@ -174,9 +177,8 @@ including a `quote()` for a commune or option that has no price) all carry
 `status`, a stable `code`, and the parsed response `body`.
 
 Transport failures are wrapped too, with the original error on `cause`:
-`TimeoutError` when `timeoutMs` runs out, `AbortedError` when your own
-`AbortSignal` cancels the call, and `NetworkError` when no response arrives at
-all.
+`TimeoutError` when `timeoutMs` runs out and `NetworkError` when no response
+arrives at all.
 
 ## Limitations
 
@@ -193,15 +195,16 @@ Worth knowing before you build on it:
   and repeatedly blowing past them gets the account banned. The default retry
   helps; reading `yal.quota` helps more.
 - **Edits are narrow.** A parcel can only be updated or removed while its status
-  is still *en préparation*. Once it moves on, the API rejects the change, and so
+  is still *en preparation*. Once it moves on, the API rejects the change, and so
   will your `update`/`remove` call.
 
 ## Development
 
 ```sh
 npm install
-npm test        # vitest, with msw mocking the API
-npm run build   # tsup, dual ESM and CJS plus types
+npm run typecheck   # src, tests, and examples
+npm test            # vitest, with msw mocking the API (Node 20+)
+npm run build       # tsup, dual ESM and CJS plus types
 ```
 
 A small set of live tests run against the real API when `YALIDINE_API_ID` and

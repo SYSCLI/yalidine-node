@@ -293,7 +293,7 @@ export interface BatchResult {
   byOrderId: Record<string, ParcelCreateResult>;
 }
 
-/** Fields an update may change. Editing is only allowed while en préparation. */
+/** Fields an update may change. Editing is only allowed while en preparation. */
 export type UpdateParcelInput = Partial<CreateParcelInput>;
 
 /** One entry from a delete call. The API answers with an array of these. */

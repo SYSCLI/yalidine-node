@@ -66,7 +66,7 @@ export class Parcels extends Resource {
     return toBatchResult(raw);
   }
 
-  /** Edit a parcel. The API only allows this while it is still en préparation. */
+  /** Edit a parcel. The API only allows this while it is still en preparation. */
   async update(tracking: string, patch: UpdateParcelInput): Promise<Parcel> {
     validateUpdate(patch, tracking);
     const path = `parcels/${pathSegment(tracking, "tracking")}`;
