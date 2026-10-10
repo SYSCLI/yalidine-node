@@ -4,6 +4,7 @@
   "description": "Typed Yalidine API client for Node. Server-side only.",
   "type": "module",
   "license": "MIT",
+  "author": "Sysserv <me@sysserv.eu.org>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/syscli/yalidine-node.git"
@@ -29,7 +30,8 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"
